@@ -2,6 +2,9 @@ name: Build Stratix tvOS IPA
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
+
 
 permissions:
   contents: write
@@ -20,7 +23,7 @@ jobs:
           XCODE_PATH=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
           sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
 
-      - name: Build Stratix voor fysieke Apple TV (arm64)
+      - name: Build Stratix for Apple TV (arm64)
         run: |
           xcodebuild \
             -workspace Stratix.xcworkspace \
@@ -34,7 +37,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Verpak .app naar .ipa
+      - name: Repackage .app to .ipa
         run: |
           mkdir -p Payload
           APP_PATH=$(find build/Build/Products/Release-appletvos -name "*.app" | head -n 1)
@@ -43,7 +46,7 @@ jobs:
           zip -r Stratix-tvOS.ipa Payload
           ls -lh Stratix-tvOS.ipa
 
-      - name: Publiceer IPA direct als GitHub Release
+      - name: Publish IPA directly as GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0-${{ github.run_number }}
