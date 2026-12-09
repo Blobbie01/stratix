@@ -1,0 +1,50 @@
+name: Build Stratix tvOS IPA
+
+on:
+  workflow_dispatch: # Hiermee kun je de build handmatig starten via de 'Actions' tab
+
+jobs:
+  build-ipa:
+    name: Build Unsigned tvOS IPA
+    runs-on: macos-26 # Stratix vereist Xcode 26+ en de tvOS 26 SDK
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XCODE_PATH=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Geselecteerde Xcode: $XCODE_PATH"
+          sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+          xcodebuild -version
+
+      - name: Check available schemes (informatief)
+        run: xcodebuild -workspace Stratix.xcworkspace -list
+
+      - name: Build Stratix voor fysieke Apple TV (arm64)
+        run: |
+          xcodebuild \
+            -workspace Stratix.xcworkspace \
+            -scheme Stratix \
+            -configuration Release \
+            -sdk appletvos \
+            -destination 'generic/platform=tvOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Verpak .app naar .ipa
+        run: |
+          mkdir -p Payload
+          APP_PATH=$(find build/Build/Products/Release-appletvos -name "*.app" | head -n 1)
+          cp -r "$APP_PATH" Payload/
+          zip -r Stratix-tvOS.ipa Payload
+
+      - name: Upload Stratix IPA als Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stratix-tvOS-IPA
+          path: Stratix-tvOS.ipa
